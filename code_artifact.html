@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>個人全方位日常追蹤儀表板</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            morandi: {
+              bg: '#F6F5F2',
+              card: '#FFFFFF',
+              text: '#3A3A3A',
+              muted: '#8C8984',
+              border: '#EAE7E1',
+              finance: '#6B8E78',   // 鼠尾草綠
+              financeBg: '#EEF3F0',
+              work: '#6D8299',      // 霧霾藍
+              workBg: '#EEF1F5',
+              garden: '#8E9775',    // 橄欖綠
+              gardenBg: '#F2F4EE',
+              language: '#B08968',  // 奶茶棕
+              languageBg: '#F6F1EC',
+              hobbies: '#9D8189',   // 煙燻粉紫
+              hobbiesBg: '#F5F0F2',
+              reading: '#6C7A89',   // 霧灰靛藍
+              readingBg: '#EEF1F4',
+              health: '#7A9B9F',    // 湖水青
+              healthBg: '#EDF3F4',
+              accent: '#C49A6C',    // 暖麥金
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F6F5F2;
+      color: #3A3A3A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 隱藏捲軸但保留滑動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 圓環進度條平滑動畫 */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.6s ease-in-out;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col md:flex-row">
+
+  <!-- 左側側邊欄（桌面版） -->
+  <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-morandi-border z-20">
+    <div class="p-6 flex items-center gap-3 border-b border-morandi-border">
+      <div class="w-10 h-10 rounded-2xl bg-[#6B8E78] text-white flex items-center justify-center shadow-sm">
+        <i data-lucide="compass" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-base tracking-wide text-morandi-text">生活節奏</h1>
+        <p class="text-xs text-morandi-muted">個人日常追蹤儀表板</p>
+      </div>
+    </div>
+
+    <nav id="desktop-nav" class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+      <!-- 由 JS 動態生成 -->
+    </nav>
+
+    <div class="p-4 border-t border-morandi-border">
+      <div class="bg-[#F6F5F2] rounded-2xl p-3.5 text-xs text-morandi-muted flex flex-col gap-1">
+        <div class="flex items-center justify-between">
+          <span class="font-medium text-morandi-text flex items-center gap-1.5">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="sync-status">同步連線中...</span>
+          </span>
+        </div>
+        <p class="opacity-80 mt-0.5">所有資料皆即時自動儲存</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 手機版頂部列 -->
+  <header class="md:hidden sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-morandi-border px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl bg-[#6B8E78] text-white flex items-center justify-center">
+        <i data-lucide="compass" class="w-4 h-4"></i>
+      </div>
+      <span class="font-bold text-base text-morandi-text">生活節奏</span>
+    </div>
+    <div class="flex items-center gap-2 text-xs text-morandi-muted">
+      <span id="sync-dot-mobile" class="w-2 h-2 rounded-full bg-amber-400"></span>
+      <span id="mobile-date-text"></span>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 md:pl-64 pb-24 md:pb-10">
+    <div class="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
+      <!-- 動態渲染的主畫面 -->
+      <div id="app-content" class="fade-in"></div>
+    </div>
+  </main>
+
+  <!-- 手機版底部導覽列 -->
+  <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-morandi-border z-20 px-1 py-1.5 flex items-center justify-around overflow-x-auto no-scrollbar">
+    <!-- 由 JS 動態生成 -->
+  </nav>
+
+  <!-- 通用 Modal 彈窗（新增/編輯 待辦、目標、筆記） -->
+  <div id="modal-overlay" class="hidden fixed inset-0 bg-black/30 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-xl border border-morandi-border w-full max-w-md overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-morandi-border flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-lg text-morandi-text">新增項目</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-gray-100 text-morandi-muted transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- 訊息提示 Toast -->
+  <div id="toast" class="hidden fixed top-5 right-5 z-[60] bg-[#3A3A3A] text-white text-sm px-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2 transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-[#8E9775]"></i>
+    <span id="toast-message">已儲存</span>
+  </div>
+
+  <!-- Firebase SDK 與應用程式主邏輯 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==========================
+    // 1. 類別定義與莫蘭迪色系設定
+    // ==========================
+    const CATEGORIES = [
+      { id: 'overview', name: '總覽', fullName: '總覽儀表板', icon: 'layout-dashboard', color: '#6B8E78', bg: '#EEF3F0' },
+      { id: 'finance', name: '財務', fullName: '財務與投資', icon: 'wallet', color: '#6B8E78', bg: '#EEF3F0', desc: '定期定額 / ETF 投資紀錄與每月儲蓄目標' },
+      { id: 'work', name: '工作', fullName: '工作與進修', icon: 'briefcase', color: '#6D8299', bg: '#EEF1F5', desc: '日常維護排程、AI 與證照進修進度' },
+      { id: 'garden', name: '農藝', fullName: '農藝與植栽', icon: 'sprout', color: '#8E9775', bg: '#F2F4EE', desc: '地瓜葉照護、澆水施肥紀錄與輪作筆記' },
+      { id: 'language', name: '語言', fullName: '語言學習', icon: 'languages', color: '#B08968', bg: '#F6F1EC', desc: '英文 B1 / 100LS、日文與韓文每日練習' },
+      { id: 'hobbies', name: '興趣', fullName: '興趣與生活', icon: 'music', color: '#9D8189', bg: '#F5F0F2', desc: '洞簫練習、手作烘焙與休閒娛樂紀錄' },
+      { id: 'reading', name: '閱讀', fullName: '閱讀與書單', icon: 'book-open', color: '#6C7A89', bg: '#EEF1F4', desc: '每日閱讀習慣、書籍章節進度追蹤與心得筆記' },
+      { id: 'health', name: '健康', fullName: '健康與體能', icon: 'heart-pulse', color: '#7A9B9F', bg: '#EDF3F4', desc: '每日飲水追蹤、徒手訓練打卡與游泳紀錄' },
+    ];
+
+    const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+    // 取得今日日期字串 (YYYY-MM-DD)
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // 預設初始資料
+    function getDefaultState() {
+      const today = getTodayStr();
+      return {
+        lastDate: today,
+        goals: [
+          { id: 'g1', category: 'finance', title: '009816 定期定額投入', current: 10000, target: 15000, unit: '元/月', streak: 6 },
+          { id: 'g2', category: 'finance', title: '每月緊急預備金儲蓄', current: 12000, target: 20000, unit: '元', streak: 4 },
+          { id: 'g3', category: 'work', title: 'AI 工具與證照課程進度', current: 7, target: 12, unit: '單元', streak: 5 },
+          { id: 'g4', category: 'garden', title: '地瓜葉有機肥 7 號施肥週期', current: 1, target: 2, unit: '次/月', streak: 3 },
+          { id: 'g5', category: 'language', title: 'English Grammar in Use 單元', current: 18, target: 40, unit: '單元', streak: 9 },
+          { id: 'g6', category: 'language', title: '100LS 跟讀練習次數', current: 12, target: 100, unit: '次', streak: 4 },
+          { id: 'g7', category: 'language', title: '日文與韓文單字複習', current: 25, target: 30, unit: '字/週', streak: 7 },
+          { id: 'g8', category: 'hobbies', title: '洞簫基礎長音與曲目練習', current: 3, target: 5, unit: '次/週', streak: 5 },
+          { id: 'g9', category: 'reading', title: '《The Princess in Black》閱讀與教學筆記整理', current: 3, target: 10, unit: '章', streak: 4 },
+          { id: 'g10', category: 'reading', title: '每日閱讀 30 分鐘', current: 5, target: 7, unit: '天/週', streak: 6 },
+        ],
+        todos: [
+          { id: 't1', category: 'finance', title: '確認 009816 本月扣款與對帳紀錄', priority: 'high', done: false },
+          { id: 't2', category: 'work', title: '變電設備日常維護檢點與數據登錄', priority: 'high', done: true },
+          { id: 't3', category: 'work', title: '整理 AI 證照重點筆記 30 分鐘', priority: 'medium', done: false },
+          { id: 't4', category: 'garden', title: '地瓜葉傍晚澆水並檢查葉背蟲害', priority: 'medium', done: false },
+          { id: 't5', category: 'garden', title: '紀錄有機質肥料 7 號施用比例與生長變化', priority: 'low', done: false },
+          { id: 't6', category: 'language', title: '完成英文 Grammar in Use 1 單元練習', priority: 'high', done: true },
+          { id: 't7', category: 'language', title: '100LS 影集片段跟讀 20 分鐘', priority: 'medium', done: false },
+          { id: 't8', category: 'hobbies', title: '洞簫氣息控制與指法練習 20 分鐘', priority: 'low', done: false },
+          { id: 't9', category: 'health', title: '睡前伸展放鬆 10 分鐘', priority: 'medium', done: false },
+          { id: 't10', category: 'reading', title: '閱讀《The Princess in Black》第 4 章並整理單字與教學重點', priority: 'medium', done: false },
+          { id: 't11', category: 'reading', title: '睡前專注閱讀 30 分鐘', priority: 'low', done: false },
+        ],
+        notes: [
+          { id: 'n1', category: 'garden', date: today, text: '地瓜葉近期長勢良好，預計本週末進行下一輪有機質肥料 7 號追肥，並規劃下季輪作區域。' },
+          { id: 'n2', category: 'hobbies', date: today, text: '練習洞簫中音區轉換，換氣比上週更穩定。週末想嘗試手作低糖歐式麵包。' },
+          { id: 'n3', category: 'reading', date: today, text: '《The Princess in Black》的句型簡潔重複性高，非常適合作為分級閱讀與互動提問的教學素材。' },
+        ],
+        books: [
+          { id: 'b1', title: 'The Princess in Black', chapter: '第 4 章', currentPage: 36, totalPages: 96, note: '已整理前 3 章重點單字與對話句型，適合延伸做閱讀理解提問。' },
+          { id: 'b2', title: '原子習慣 Atomic Habits', chapter: '第 6 章', currentPage: 98, totalPages: 280, note: '「環境設計」比單靠意志力更有效，把書放在床頭確實提高每晚翻閱機率。' },
+        ],
+        health: {
+          waterMl: 1250,
+          waterGoalMl: 2500,
+          waterStreak: 6,
+          workouts: [
+            { id: 'w1', name: '伏地挺身', target: '3 組 × 15 下', done: true, streak: 5 },
+            { id: 'w2', name: '徒手深蹲', target: '3 組 × 20 下', done: true, streak: 7 },
+            { id: 'w3', name: '棒式核心', target: '3 組 × 60 秒', done: false, streak: 4 },
+            { id: 'w4', name: '游泳訓練', target: '1000 公尺', done: false, streak: 2 },
+          ]
+        }
+      };
+    }
+
+    // ==========================
+    // 2. 狀態管理與 Firestore 儲存
+    // ==========================
+    let state = getDefaultState();
+    let currentTab = 'overview';
+    let todoFilter = 'all'; // all | high | medium | low | pending
+    let db = null;
+    let auth = null;
+    let userId = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'personal-life-tracker';
+    let saveTimer = null;
+
+    function updateSyncStatus(ok, text) {
+      const dot = document.getElementById('sync-dot');
+      const dotM = document.getElementById('sync-dot-mobile');
+      const label = document.getElementById('sync-status');
+      const cls = ok ? 'bg-[#6B8E78]' : 'bg-amber-400';
+      if (dot) dot.className = `w-2 h-2 rounded-full ${cls}`;
+      if (dotM) dotM.className = `w-2 h-2 rounded-full ${cls}`;
+      if (label) label.textContent = text;
+    }
+
+    async function initStorage() {
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          updateSyncStatus(true, '本機暫存模式');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        userId = auth.currentUser?.uid;
+        if (!userId) {
+          updateSyncStatus(false, '未登入狀態');
+          return;
+        }
+
+        const docRef = doc(db, 'artifacts', appId, 'users', userId, 'dashboard', 'state');
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          const loaded = snap.data();
+          state = { ...getDefaultState(), ...loaded };
+          // 確保巢狀物件完整
+          if (!state.health) state.health = getDefaultState().health;
+          if (!Array.isArray(state.books)) state.books = getDefaultState().books;
+          // 跨日重置每日飲水與運動勾選
+          const today = getTodayStr();
+          if (state.lastDate !== today) {
+            state.lastDate = today;
+            state.health.waterMl = 0;
+            state.health.workouts = state.health.workouts.map(w => ({ ...w, done: false }));
+            await saveStateImmediate();
+          }
+        } else {
+          await setDoc(docRef, state);
+        }
+
+        updateSyncStatus(true, '雲端已同步');
+        renderAll();
+
+        // 監聽即時更新
+        onSnapshot(docRef, (docSnap) => {
+          if (docSnap.exists() && !docSnap.metadata.hasPendingWrites) {
+            state = { ...getDefaultState(), ...docSnap.data() };
+            renderAll();
+          }
+        }, (err) => {
+          console.error('同步錯誤:', err);
+          updateSyncStatus(false, '同步異常');
+        });
+      } catch (err) {
+        console.error('初始化儲存失敗:', err);
+        updateSyncStatus(false, '離線檢視模式');
+      }
+    }
+
+    async function saveStateImmediate() {
+      if (!db || !userId) return;
+      try {
+        updateSyncStatus(false, '儲存中...');
+        const docRef = doc(db, 'artifacts', appId, 'users', userId, 'dashboard', 'state');
+        await setDoc(docRef, state);
+        updateSyncStatus(true, '雲端已同步');
+      } catch (err) {
+        console.error('儲存失敗:', err);
+        updateSyncStatus(false, '儲存失敗');
+      }
+    }
+
+    function persistState(msg = null) {
+      if (msg) showToast(msg);
+      renderAll();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        saveStateImmediate();
+      }, 350);
+    }
+
+    // ==========================
+    // 3. 輔助工具函式
+    // ==========================
+    function genId(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function getGreeting() {
+      const h = new Date().getHours();
+      if (h < 12) return '早安，開啟充實的一天';
+      if (h < 18) return '午安，保持穩定步調';
+      return '晚安，沉澱今日的收穫';
+    }
+
+    function getFormattedDate() {
+      const now = new Date();
+      return now.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function calcCategoryProgress(catId) {
+      if (catId === 'health') {
+        const waterRatio = Math.min(1, (state.health.waterMl || 0) / (state.health.waterGoalMl || 2500));
+        const workouts = state.health.workouts || [];
+        const workoutRatio = workouts.length ? workouts.filter(w => w.done).length / workouts.length : 1;
+        const todos = state.todos.filter(t => t.category === 'health');
+        const todoRatio = todos.length ? todos.filter(t => t.done).length / todos.length : 1;
+        return Math.round(((waterRatio + workoutRatio + todoRatio) / 3) * 100);
+      }
+      const goals = state.goals.filter(g => g.category === catId);
+      const todos = state.todos.filter(t => t.category === catId);
+      let ratios = [];
+      if (goals.length) {
+        ratios.push(goals.reduce((acc, g) => acc + Math.min(1, g.target > 0 ? g.current / g.target : 0), 0) / goals.length);
+      }
+      if (todos.length) {
+        ratios.push(todos.filter(t => t.done).length / todos.length);
+      }
+      if (catId === 'reading' && Array.isArray(state.books) && state.books.length) {
+        const bookRatio = state.books.reduce((acc, b) => acc + Math.min(1, b.totalPages > 0 ? b.currentPage / b.totalPages : 0), 0) / state.books.length;
+        ratios.push(bookRatio);
+      }
+      if (!ratios.length) return 0;
+      return Math.round((ratios.reduce((a, b) => a + b, 0) / ratios.length) * 100);
+    }
+
+    function calcOverallProgress() {
+      const totalTodos = state.todos.length;
+      const doneTodos = state.todos.filter(t => t.done).length;
+      const todoPct = totalTodos ? doneTodos / totalTodos : 0;
+
+      const waterPct = Math.min(1, (state.health.waterMl || 0) / (state.health.waterGoalMl || 2500));
+      const wList = state.health.workouts || [];
+      const workoutPct = wList.length ? wList.filter(w => w.done).length / wList.length : 0;
+
+      return Math.round(((todoPct * 0.5) + (waterPct * 0.25) + (workoutPct * 0.25)) * 100);
+    }
+
+    function getPriorityBadge(priority) {
+      const map = {
+        high: { label: '高優先', cls: 'bg-[#F8EAE8] text-[#B85C50]' },
+        medium: { label: '中優先', cls: 'bg-[#F6F1EC] text-[#B08968]' },
+        low: { label: '低優先', cls: 'bg-[#EEF1F5] text-[#6D8299]' }
+      };
+      const item = map[priority] || map.medium;
+      return `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full ${item.cls}">${item.label}</span>`;
+    }
+
+    // ==========================
+    // 4. 導覽列渲染
+    // ==========================
+    function renderNav() {
+      const desktopNav = document.getElementById('desktop-nav');
+      const mobileNav = document.getElementById('mobile-nav');
+      const mobileDate = document.getElementById('mobile-date-text');
+      if (mobileDate) {
+        const d = new Date();
+        mobileDate.textContent = `${d.getMonth() + 1}/${d.getDate()}`;
+      }
+
+      desktopNav.innerHTML = CATEGORIES.map(cat => {
+        const active = currentTab === cat.id;
+        return `
+          <button onclick="switchTab('${cat.id}')"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
+              active
+                ? 'text-white shadow-sm'
+                : 'text-morandi-muted hover:bg-[#F6F5F2] hover:text-morandi-text'
+            }"
+            style="${active ? `background-color: ${cat.color}` : ''}">
+            <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
+            <span>${cat.fullName}</span>
+          </button>
+        `;
+      }).join('');
+
+      mobileNav.innerHTML = CATEGORIES.map(cat => {
+        const active = currentTab === cat.id;
+        return `
+          <button onclick="switchTab('${cat.id}')"
+            class="flex flex-col items-center justify-center min-w-[48px] px-1.5 py-1.5 rounded-2xl transition-all ${
+              active ? 'font-semibold' : 'text-morandi-muted'
+            }"
+            style="${active ? `color: ${cat.color}; background-color: ${cat.bg}` : ''}">
+            <i data-lucide="${cat.icon}" class="w-5 h-5 mb-0.5"></i>
+            <span class="text-[10px] leading-tight">${cat.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.switchTab = function(tabId) {
+      currentTab = tabId;
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // ==========================
+    // 5. 畫面渲染：總覽儀表板
+    // ==========================
+    function renderOverview() {
+      const overallPct = calcOverallProgress();
+      const totalTodos = state.todos.length;
+      const doneTodos = state.todos.filter(t => t.done).length;
+      const radius = 44;
+      const circumference = 2 * Math.PI * radius;
+      const offset = circumference - (overallPct / 100) * circumference;
+
+      const filteredTodos = state.todos.filter(t => {
+        if (todoFilter === 'all') return true;
+        if (todoFilter === 'pending') return !t.done;
+        return t.priority === todoFilter;
+      });
+
+      return `
+        <!-- 頂部問候卡片 -->
+        <section class="bg-white rounded-3xl p-6 sm:p-8 border border-morandi-border shadow-sm mb-6 flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div class="text-center sm:text-left">
+            <p class="text-xs font-medium tracking-wider text-morandi-muted uppercase mb-1">${getFormattedDate()}</p>
+            <h2 class="text-2xl sm:text-3xl font-bold text-morandi-text mb-2">${getGreeting()}</h2>
+            <p class="text-sm text-morandi-muted">
+              今日待辦已完成 <strong class="text-[#6B8E78]">${doneTodos} / ${totalTodos}</strong> 項，飲水 <strong class="text-[#7A9B9F]">${state.health.waterMl} ml</strong>
+            </p>
+          </div>
+          <!-- 環狀進度條 -->
+          <div class="relative w-28 h-28 flex-shrink-0">
+            <svg class="w-full h-full" viewBox="0 0 100 100">
+              <circle class="text-[#EAE7E1]" stroke-width="8" stroke="currentColor" fill="transparent" r="${radius}" cx="50" cy="50" />
+              <circle class="progress-ring-circle" stroke-width="8" stroke-linecap="round" stroke="#6B8E78" fill="transparent"
+                r="${radius}" cx="50" cy="50"
+                stroke-dasharray="${circumference}"
+                stroke-dashoffset="${offset}" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span class="text-2xl font-bold text-morandi-text">${overallPct}%</span>
+              <span class="text-[10px] text-morandi-muted">今日總進度</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 七大類別摘要卡片 -->
+        <section class="mb-8">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-morandi-text">七大領域進度摘要</h3>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            ${CATEGORIES.filter(c => c.id !== 'overview').map(cat => {
+              const pct = calcCategoryProgress(cat.id);
+              const catPending = state.todos.filter(t => t.category === cat.id && !t.done).length;
+              return `
+                <button onclick="switchTab('${cat.id}')"
+                  class="text-left bg-white rounded-3xl p-4 sm:p-5 border border-morandi-border shadow-sm hover:shadow-md transition-all group">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-105" style="background-color: ${cat.bg}; color: ${cat.color}">
+                      <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-sm font-bold" style="color: ${cat.color}">${pct}%</span>
+                  </div>
+                  <h4 class="font-bold text-sm sm:text-base text-morandi-text">${cat.fullName}</h4>
+                  <p class="text-xs text-morandi-muted mt-0.5">${catPending > 0 ? `還有 ${catPending} 項待辦` : '今日待辦已清空'}</p>
+                  <div class="w-full h-2 bg-[#F0EDE8] rounded-full mt-3 overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${cat.color}"></div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- 今日待辦事項快速檢視 -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-morandi-border shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h3 class="text-lg font-bold text-morandi-text">今日待辦事項</h3>
+              <p class="text-xs text-morandi-muted mt-0.5">點擊勾選完成，或依優先級篩選</p>
+            </div>
+            <button onclick="openAddTodoModal('finance')" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-2xl bg-[#6B8E78] hover:bg-[#5B7D67] text-white text-sm font-medium transition shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>新增待辦</span>
+            </button>
+          </div>
+
+          <!-- 篩選標籤 -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-4">
+            ${[
+              { id: 'all', label: '全部' },
+              { id: 'pending', label: '未完成' },
+              { id: 'high', label: '高優先' },
+              { id: 'medium', label: '中優先' },
+              { id: 'low', label: '低優先' },
+            ].map(f => `
+              <button onclick="setTodoFilter('${f.id}')"
+                class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${
+                  todoFilter === f.id
+                    ? 'bg-[#3A3A3A] text-white'
+                    : 'bg-[#F6F5F2] text-morandi-muted hover:text-morandi-text'
+                }">
+                ${f.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- 待辦清單 -->
+          <div class="space-y-2.5">
+            ${filteredTodos.length ? filteredTodos.map(t => renderTodoRow(t, true)).join('') : `
+              <div class="text-center py-10 text-morandi-muted text-sm">目前沒有符合條件的待辦事項</div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderTodoRow(t, showCatBadge = false) {
+      const cat = CATEGORY_MAP[t.category] || CATEGORY_MAP.work;
+      return `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all ${
+          t.done ? 'bg-[#FAF9F7] border-[#EFECE6] opacity-70' : 'bg-white border-morandi-border hover:border-[#D8D3C9]'
+        }">
+          <div class="flex items-start gap-3 flex-1 min-w-0 cursor-pointer" onclick="toggleTodo('${t.id}')">
+            <button class="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition ${
+              t.done ? 'border-[#6B8E78] bg-[#6B8E78] text-white' : 'border-[#CFCBC2] bg-white'
+            }">
+              ${t.done ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+            </button>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-medium break-words ${t.done ? 'line-through text-morandi-muted' : 'text-morandi-text'}">${escapeHtml(t.title)}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                ${showCatBadge ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full" style="background-color: ${cat.bg}; color: ${cat.color}">${cat.name}</span>` : ''}
+                ${getPriorityBadge(t.priority)}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 flex-shrink-0">
+            <button onclick="openEditTodoModal('${t.id}')" class="p-1.5 rounded-xl text-morandi-muted hover:text-morandi-text hover:bg-[#F6F5F2] transition" title="編輯">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteTodo('${t.id}')" class="p-1.5 rounded-xl text-morandi-muted hover:text-[#B85C50] hover:bg-[#F8EAE8] transition" title="刪除">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================
+    // 6.5 畫面渲染：閱讀專屬書籍進度區塊
+    // ==========================
+    function renderReadingSection(cat) {
+      const books = Array.isArray(state.books) ? state.books : [];
+      return `
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-morandi-border shadow-sm mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-2xl flex items-center justify-center" style="background-color: ${cat.bg}; color: ${cat.color}">
+                <i data-lucide="library" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-lg font-bold text-morandi-text">書籍閱讀進度追蹤</h3>
+                <p class="text-xs text-morandi-muted mt-0.5">追蹤書名、當前章節頁數與閱讀心得</p>
+              </div>
+            </div>
+            <button onclick="openAddBookModal()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-white text-sm font-medium transition shadow-sm"
+              style="background-color: ${cat.color}">
+              <i data-lucide="book-plus" class="w-4 h-4"></i>
+              <span>新增書籍</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${books.length ? books.map(b => {
+              const pct = b.totalPages > 0 ? Math.min(100, Math.round((b.currentPage / b.totalPages) * 100)) : 0;
+              return `
+                <div class="rounded-2xl p-4 border border-morandi-border bg-[#FCFBFA] flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <h4 class="font-bold text-base text-morandi-text">《${escapeHtml(b.title)}》</h4>
+                        <span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full mt-1" style="background-color: ${cat.bg}; color: ${cat.color}">
+                          ${escapeHtml(b.chapter || '閱讀中')}
+                        </span>
+                      </div>
+                      <div class="flex items-center gap-1 flex-shrink-0">
+                        <button onclick="adjustBookPage('${b.id}', 10)" class="px-2.5 py-1 rounded-xl text-xs font-semibold text-white transition" style="background-color: ${cat.color}">+10頁</button>
+                        <button onclick="openEditBookModal('${b.id}')" class="p-1 rounded-lg text-morandi-muted hover:text-morandi-text hover:bg-white transition" title="編輯書籍">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteBook('${b.id}')" class="p-1 rounded-lg text-morandi-muted hover:text-[#B85C50] hover:bg-[#F8EAE8] transition" title="刪除書籍">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="flex items-baseline justify-between text-xs mt-3 mb-1.5">
+                      <span class="font-semibold text-morandi-text">${b.currentPage} / ${b.totalPages} 頁</span>
+                      <span class="font-bold" style="color: ${cat.color}">${pct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-[#EAE7E1] rounded-full overflow-hidden">
+                      <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${cat.color}"></div>
+                    </div>
+                  </div>
+                  ${b.note ? `
+                    <p class="text-xs text-morandi-muted leading-relaxed bg-white rounded-xl p-3 border border-morandi-border">
+                      ${escapeHtml(b.note)}
+                    </p>
+                  ` : ''}
+                </div>
+              `;
+            }).join('') : `
+              <div class="md:col-span-2 text-center py-8 text-sm text-morandi-muted bg-[#FAF9F7] rounded-2xl border border-dashed border-morandi-border">
+                尚未建立閱讀書單，點擊右上角「新增書籍」開始追蹤進度！
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    // ==========================
+    // 7. 畫面渲染：各類別分頁共用架構
+    // ==========================
+    function renderCategoryPage(catId) {
+      const cat = CATEGORY_MAP[catId];
+      const catPct = calcCategoryProgress(catId);
+      const goals = state.goals.filter(g => g.category === catId);
+      const todos = state.todos.filter(t => t.category === catId);
+      const notes = state.notes.filter(n => n.category === catId);
+
+      return `
+        <!-- 類別標題橫幅 -->
+        <section class="bg-white rounded-3xl p-6 border border-morandi-border shadow-sm mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0" style="background-color: ${cat.bg}; color: ${cat.color}">
+              <i data-lucide="${cat.icon}" class="w-7 h-7"></i>
+            </div>
+            <div>
+              <h2 class="text-2xl font-bold text-morandi-text">${cat.fullName}</h2>
+              <p class="text-sm text-morandi-muted mt-0.5">${cat.desc}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 self-start sm:self-center">
+            <div class="text-right">
+              <p class="text-xs text-morandi-muted">領域達成率</p>
+              <p class="text-2xl font-bold" style="color: ${cat.color}">${catPct}%</p>
+            </div>
+          </div>
+        </section>
+
+        ${catId === 'health' ? renderHealthSection(cat) : ''}
+        ${catId === 'reading' ? renderReadingSection(cat) : ''}
+
+        <!-- 目標進度區塊 -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-morandi-border shadow-sm mb-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-morandi-text">目標進度與習慣連續天數</h3>
+              <p class="text-xs text-morandi-muted mt-0.5">可點擊 +1 快速更新當前進度</p>
+            </div>
+            <button onclick="openAddGoalModal('${catId}')"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-white text-sm font-medium transition shadow-sm"
+              style="background-color: ${cat.color}">
+              <i data-lucide="target" class="w-4 h-4"></i>
+              <span>新增目標</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${goals.length ? goals.map(g => {
+              const pct = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
+              return `
+                <div class="rounded-2xl p-4 border border-morandi-border bg-[#FCFBFA]">
+                  <div class="flex items-start justify-between gap-2 mb-2">
+                    <div>
+                      <h4 class="font-bold text-sm text-morandi-text">${escapeHtml(g.title)}</h4>
+                      <span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-morandi-border text-morandi-muted mt-1">
+                        🔥 連續 ${g.streak || 0} 天
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button onclick="adjustGoal('${g.id}', 1)" class="px-2.5 py-1 rounded-xl text-xs font-semibold text-white transition" style="background-color: ${cat.color}">+1</button>
+                      <button onclick="openEditGoalModal('${g.id}')" class="p-1 rounded-lg text-morandi-muted hover:text-morandi-text hover:bg-white transition" title="編輯">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button onclick="deleteGoal('${g.id}')" class="p-1 rounded-lg text-morandi-muted hover:text-[#B85C50] hover:bg-[#F8EAE8] transition" title="刪除">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="flex items-baseline justify-between text-xs mt-3 mb-1.5">
+                    <span class="font-semibold text-morandi-text">${g.current} / ${g.target} ${escapeHtml(g.unit)}</span>
+                    <span class="font-bold" style="color: ${cat.color}">${pct}%</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-[#EAE7E1] rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${cat.color}"></div>
+                  </div>
+                </div>
+              `;
+            }).join('') : `
+              <div class="md:col-span-2 text-center py-8 text-sm text-morandi-muted bg-[#FAF9F7] rounded-2xl border border-dashed border-morandi-border">
+                尚未建立此領域的目標，點擊右上角「新增目標」開始追蹤！
+              </div>
+            `}
+          </div>
+        </section>
+
+        <!-- 待辦與筆記雙欄 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- 領域待辦 -->
+          <section class="bg-white rounded-3xl p-5 sm:p-6 border border-morandi-border shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-morandi-text">待辦事項</h3>
+              <button onclick="openAddTodoModal('${catId}')"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-2xl text-xs font-medium transition"
+                style="background-color: ${cat.bg}; color: ${cat.color}">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>新增待辦</span>
+              </button>
+            </div>
+            <div class="space-y-2.5">
+              ${todos.length ? todos.map(t => renderTodoRow(t, false)).join('') : `
+                <p class="text-center py-6 text-sm text-morandi-muted">目前沒有待辦事項</p>
+              `}
+            </div>
+          </section>
+
+          <!-- 觀察筆記與紀錄 -->
+          <section class="bg-white rounded-3xl p-5 sm:p-6 border border-morandi-border shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-morandi-text">觀察筆記與紀錄</h3>
+              <button onclick="openAddNoteModal('${catId}')"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-2xl text-xs font-medium transition"
+                style="background-color: ${cat.bg}; color: ${cat.color}">
+                <i data-lucide="notebook-pen" class="w-3.5 h-3.5"></i>
+                <span>新增筆記</span>
+              </button>
+            </div>
+            <div class="space-y-3">
+              ${notes.length ? notes.map(n => `
+                <div class="p-4 rounded-2xl bg-[#FAF9F7] border border-morandi-border relative group">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-medium text-morandi-muted">${escapeHtml(n.date)}</span>
+                    <button onclick="deleteNote('${n.id}')" class="text-morandi-muted hover:text-[#B85C50] transition" title="刪除筆記">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                  <p class="text-sm text-morandi-text leading-relaxed whitespace-pre-line">${escapeHtml(n.text)}</p>
+                </div>
+              `).join('') : `
+                <p class="text-center py-6 text-sm text-morandi-muted">尚未有紀錄，寫下今天的觀察與心得吧！</p>
+              `}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderNav();
+      const container = document.getElementById('app-content');
+      container.innerHTML = currentTab === 'overview' ? renderOverview() : renderCategoryPage(currentTab);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==========================
+    // 8. 互動操作函式
+    // ==========================
+    window.setTodoFilter = function(f) {
+      todoFilter = f;
+      renderAll();
+    };
+
+    window.toggleTodo = function(id) {
+      const t = state.todos.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      persistState(t.done ? '已完成待辦！' : '已取消完成狀態');
+    };
+
+    window.deleteTodo = function(id) {
+      state.todos = state.todos.filter(x => x.id !== id);
+      persistState('已刪除待辦事項');
+    };
+
+    window.adjustGoal = function(id, delta) {
+      const g = state.goals.find(x => x.id === id);
+      if (!g) return;
+      g.current = Math.max(0, Number(g.current) + delta);
+      if (delta > 0) g.streak = (g.streak || 0) + 1;
+      persistState('已更新目標進度');
+    };
+
+    window.deleteGoal = function(id) {
+      state.goals = state.goals.filter(x => x.id !== id);
+      persistState('已刪除目標');
+    };
+
+    window.deleteNote = function(id) {
+      state.notes = state.notes.filter(x => x.id !== id);
+      persistState('已刪除筆記');
+    };
+
+    window.adjustBookPage = function(id, delta) {
+      if (!Array.isArray(state.books)) state.books = [];
+      const b = state.books.find(x => x.id === id);
+      if (!b) return;
+      b.currentPage = Math.max(0, Math.min(b.totalPages, Number(b.currentPage) + delta));
+      persistState(`已更新《${b.title}》閱讀頁數`);
+    };
+
+    window.deleteBook = function(id) {
+      if (!Array.isArray(state.books)) state.books = [];
+      state.books = state.books.filter(x => x.id !== id);
+      persistState('已刪除書籍紀錄');
+    };
+
+    window.addWater = function(ml) {
+      state.health.waterMl = Math.max(0, (state.health.waterMl || 0) + ml);
+      persistState(ml > 0 ? `已喝水 +${ml} ml！` : `已調整飲水量`);
+    };
+
+    window.resetWater = function() {
+      state.health.waterMl = 0;
+      persistState('今日飲水量已歸零');
+    };
+
+    window.toggleWorkout = function(id) {
+      const w = state.health.workouts.find(x => x.id === id);
+      if (!w) return;
+      w.done = !w.done;
+      w.streak = w.done ? (w.streak || 0) + 1 : Math.max(0, (w.streak || 0) - 1);
+      persistState(w.done ? `已完成：${w.name}！` : `已取消打卡`);
+    };
+
+    // ==========================
+    // 9. Modal 彈窗邏輯
+    // ==========================
+    function openModal(title, bodyHtml) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.closeModal = function() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    };
+
+    // 新增待辦
+    window.openAddTodoModal = function(defaultCat = 'finance') {
+      const catOptions = CATEGORIES.filter(c => c.id !== 'overview').map(c =>
+        `<option value="${c.id}" ${c.id === defaultCat ? 'selected' : ''}>${c.fullName}</option>`
+      ).join('');
+      openModal('新增待辦事項', `
+        <form onsubmit="submitAddTodo(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-morandi-muted mb-1.5">待辦內容</label>
+            <input id="todo-title-input" required placeholder="例如：整理 009816 本月配息與紀錄"
+              class="w-full px-4 py-2.5 rounded-2xl border border-morandi-border focus:outline-none focus:ring-2 focus:ring-[#6B8E78]/40 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">所屬類別</label>
+              <select id="todo-cat-input" class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border bg-white text-sm focus:outline-none">
+                ${catOptions}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">優先級</label>
+              <select id="todo-priority-input" class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border bg-white text-sm focus:outline-none">
+                <option value="high">高優先</option>
+                <option value="medium" selected>中優先</option>
+                <option value="low">低優先</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-morandi-border text-sm text-morandi-muted">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-2xl bg-[#6B8E78] text-white text-sm font-medium">新增</button>
+          </div>
+        </form>
+      `);
+    };
+
+    window.submitAddTodo = function(e) {
+      e.preventDefault();
+      const title = document.getElementById('todo-title-input').value.trim();
+      const category = document.getElementById('todo-cat-input').value;
+      const priority = document.getElementById('todo-priority-input').value;
+      if (!title) return;
+      state.todos.unshift({ id: genId('t'), category, title, priority, done: false });
+      closeModal();
+      persistState('已新增待辦事項');
+    };
+
+    // 編輯待辦
+    window.openEditTodoModal = function(id) {
+      const t = state.todos.find(x => x.id === id);
+      if (!t) return;
+      const catOptions = CATEGORIES.filter(c => c.id !== 'overview').map(c =>
+        `<option value="${c.id}" ${c.id === t.category ? 'selected' : ''}>${c.fullName}</option>`
+      ).join('');
+      openModal('編輯待辦事項', `
+        <form onsubmit="submitEditTodo(event, '${id}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-morandi-muted mb-1.5">待辦內容</label>
+            <input id="edit-todo-title" required value="${escapeHtml(t.title)}"
+              class="w-full px-4 py-2.5 rounded-2xl border border-morandi-border focus:outline-none focus:ring-2 focus:ring-[#6B8E78]/40 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">所屬類別</label>
+              <select id="edit-todo-cat" class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border bg-white text-sm">
+                ${catOptions}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">優先級</label>
+              <select id="edit-todo-priority" class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border bg-white text-sm">
+                <option value="high" ${t.priority === 'high' ? 'selected' : ''}>高優先</option>
+                <option value="medium" ${t.priority === 'medium' ? 'selected' : ''}>中優先</option>
+                <option value="low" ${t.priority === 'low' ? 'selected' : ''}>低優先</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-morandi-border text-sm text-morandi-muted">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-2xl bg-[#6B8E78] text-white text-sm font-medium">儲存修改</button>
+          </div>
+        </form>
+      `);
+    };
+
+    window.submitEditTodo = function(e, id) {
+      e.preventDefault();
+      const t = state.todos.find(x => x.id === id);
+      if (!t) return;
+      t.title = document.getElementById('edit-todo-title').value.trim();
+      t.category = document.getElementById('edit-todo-cat').value;
+      t.priority = document.getElementById('edit-todo-priority').value;
+      closeModal();
+      persistState('已更新待辦事項');
+    };
+
+    // 新增目標
+    window.openAddGoalModal = function(defaultCat) {
+      openModal('新增目標', `
+        <form onsubmit="submitAddGoal(event, '${defaultCat}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-morandi-muted mb-1.5">目標名稱</label>
+            <input id="goal-title" required placeholder="例如：每週日文聽力練習"
+              class="w-full px-4 py-2.5 rounded-2xl border border-morandi-border focus:outline-none text-sm" />
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">當前進度</label>
+              <input id="goal-current" type="number" step="any" value="0" required
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">總目標數</label>
+              <input id="goal-target" type="number" step="any" value="10" required
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">單位</label>
+              <input id="goal-unit" required value="次" placeholder="次/元/頁"
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-morandi-border text-sm text-morandi-muted">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-2xl bg-[#6B8E78] text-white text-sm font-medium">建立目標</button>
+          </div>
+        </form>
+      `);
+    };
+
+    window.submitAddGoal = function(e, category) {
+      e.preventDefault();
+      state.goals.push({
+        id: genId('g'),
+        category,
+        title: document.getElementById('goal-title').value.trim(),
+        current: Number(document.getElementById('goal-current').value) || 0,
+        target: Number(document.getElementById('goal-target').value) || 1,
+        unit: document.getElementById('goal-unit').value.trim() || '次',
+        streak: 0
+      });
+      closeModal();
+      persistState('已新增目標');
+    };
+
+    // 編輯目標
+    window.openEditGoalModal = function(id) {
+      const g = state.goals.find(x => x.id === id);
+      if (!g) return;
+      openModal('編輯目標', `
+        <form onsubmit="submitEditGoal(event, '${id}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-morandi-muted mb-1.5">目標名稱</label>
+            <input id="edit-goal-title" required value="${escapeHtml(g.title)}"
+              class="w-full px-4 py-2.5 rounded-2xl border border-morandi-border focus:outline-none text-sm" />
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">當前進度</label>
+              <input id="edit-goal-current" type="number" step="any" value="${g.current}" required
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">總目標數</label>
+              <input id="edit-goal-target" type="number" step="any" value="${g.target}" required
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">單位</label>
+              <input id="edit-goal-unit" required value="${escapeHtml(g.unit)}"
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-morandi-border text-sm text-morandi-muted">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-2xl bg-[#6B8E78] text-white text-sm font-medium">儲存</button>
+          </div>
+        </form>
+      `);
+    };
+
+    window.submitEditGoal = function(e, id) {
+      e.preventDefault();
+      const g = state.goals.find(x => x.id === id);
+      if (!g) return;
+      g.title = document.getElementById('edit-goal-title').value.trim();
+      g.current = Number(document.getElementById('edit-goal-current').value) || 0;
+      g.target = Number(document.getElementById('edit-goal-target').value) || 1;
+      g.unit = document.getElementById('edit-goal-unit').value.trim() || '次';
+      closeModal();
+      persistState('已更新目標');
+    };
+
+    // 新增筆記
+    window.openAddNoteModal = function(category) {
+      openModal('新增觀察筆記', `
+        <form onsubmit="submitAddNote(event, '${category}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-morandi-muted mb-1.5">紀錄內容</label>
+            <textarea id="note-text" rows="4" required placeholder="寫下今天的觀察、進度心得或提醒..."
+              class="w-full px-4 py-3 rounded-2xl border border-morandi-border focus:outline-none text-sm"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-morandi-border text-sm text-morandi-muted">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-2xl bg-[#6B8E78] text-white text-sm font-medium">儲存筆記</button>
+          </div>
+        </form>
+      `);
+    };
+
+    window.submitAddNote = function(e, category) {
+      e.preventDefault();
+      const text = document.getElementById('note-text').value.trim();
+      if (!text) return;
+      state.notes.unshift({ id: genId('n'), category, date: getTodayStr(), text });
+      closeModal();
+      persistState('已新增筆記');
+    };
+
+    // 新增書籍
+    window.openAddBookModal = function() {
+      openModal('新增書籍閱讀追蹤', `
+        <form onsubmit="submitAddBook(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-morandi-muted mb-1.5">書名</label>
+            <input id="book-title" required placeholder="例如：The Princess in Black"
+              class="w-full px-4 py-2.5 rounded-2xl border border-morandi-border focus:outline-none text-sm" />
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">當前章節</label>
+              <input id="book-chapter" placeholder="第 1 章" value="第 1 章"
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">已讀頁數</label>
+              <input id="book-current" type="number" min="0" value="0" required
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">總頁數</label>
+              <input id="book-total" type="number" min="1" value="100" required
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-morandi-muted mb-1.5">閱讀心得 / 備註</label>
+            <textarea id="book-note" rows="3" placeholder="記錄重點摘要、教學靈感或讀後感想..."
+              class="w-full px-4 py-2.5 rounded-2xl border border-morandi-border focus:outline-none text-sm"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-morandi-border text-sm text-morandi-muted">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-2xl bg-[#6C7A89] text-white text-sm font-medium">新增書籍</button>
+          </div>
+        </form>
+      `);
+    };
+
+    window.submitAddBook = function(e) {
+      e.preventDefault();
+      if (!Array.isArray(state.books)) state.books = [];
+      const totalPages = Math.max(1, Number(document.getElementById('book-total').value) || 1);
+      const currentPage = Math.max(0, Math.min(totalPages, Number(document.getElementById('book-current').value) || 0));
+      state.books.unshift({
+        id: genId('b'),
+        title: document.getElementById('book-title').value.trim(),
+        chapter: document.getElementById('book-chapter').value.trim() || '閱讀中',
+        currentPage,
+        totalPages,
+        note: document.getElementById('book-note').value.trim()
+      });
+      closeModal();
+      persistState('已新增書籍紀錄');
+    };
+
+    // 編輯書籍
+    window.openEditBookModal = function(id) {
+      const b = (state.books || []).find(x => x.id === id);
+      if (!b) return;
+      openModal('編輯書籍進度', `
+        <form onsubmit="submitEditBook(event, '${id}')" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-morandi-muted mb-1.5">書名</label>
+            <input id="edit-book-title" required value="${escapeHtml(b.title)}"
+              class="w-full px-4 py-2.5 rounded-2xl border border-morandi-border focus:outline-none text-sm" />
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">當前章節</label>
+              <input id="edit-book-chapter" value="${escapeHtml(b.chapter || '')}"
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">已讀頁數</label>
+              <input id="edit-book-current" type="number" min="0" value="${b.currentPage}" required
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-morandi-muted mb-1.5">總頁數</label>
+              <input id="edit-book-total" type="number" min="1" value="${b.totalPages}" required
+                class="w-full px-3 py-2.5 rounded-2xl border border-morandi-border text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-morandi-muted mb-1.5">閱讀心得 / 備註</label>
+            <textarea id="edit-book-note" rows="3"
+              class="w-full px-4 py-2.5 rounded-2xl border border-morandi-border focus:outline-none text-sm">${escapeHtml(b.note || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-2xl border border-morandi-border text-sm text-morandi-muted">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-2xl bg-[#6C7A89] text-white text-sm font-medium">儲存修改</button>
+          </div>
+        </form>
+      `);
+    };
+
+    window.submitEditBook = function(e, id) {
+      e.preventDefault();
+      const b = (state.books || []).find(x => x.id === id);
+      if (!b) return;
+      const totalPages = Math.max(1, Number(document.getElementById('edit-book-total').value) || 1);
+      b.title = document.getElementById('edit-book-title').value.trim();
+      b.chapter = document.getElementById('edit-book-chapter').value.trim() || '閱讀中';
+      b.currentPage = Math.max(0, Math.min(totalPages, Number(document.getElementById('edit-book-current').value) || 0));
+      b.totalPages = totalPages;
+      b.note = document.getElementById('edit-book-note').value.trim();
+      closeModal();
+      persistState('已更新書籍進度');
+    };
+
+    // 初始化
+    renderAll();
+    initStorage();
+  </script>
+</body>
+</html>
